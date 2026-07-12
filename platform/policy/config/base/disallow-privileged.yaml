@@ -1,0 +1,33 @@
+# Baseline pod security for tenant workloads. Platform namespaces that
+# legitimately need more (ingress, observability node exporters) are excluded
+# here rather than weakening the policy globally.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-privileged
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: no-privileged-containers
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - ingress-nginx
+                - observability
+                - external-secrets
+                - cert-manager
+                - kyverno
+      validate:
+        message: "Privileged containers and privilege escalation are not allowed."
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  allowPrivilegeEscalation: "false"
+                  privileged: "false"

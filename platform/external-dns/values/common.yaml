@@ -1,0 +1,16 @@
+# external-dns chart values — shared. Domain filter, owner id and GSA
+# annotation are per-env.
+provider:
+  name: google
+
+# upsert-only in spirit; `sync` allows record cleanup but txtOwnerId scopes it
+# to records this instance created, so it can't eat records it doesn't own.
+policy: sync
+registry: txt
+
+sources:
+  - ingress
+
+resources:
+  requests: { cpu: 25m, memory: 64Mi }
+  limits: { memory: 128Mi }

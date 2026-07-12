@@ -1,0 +1,31 @@
+# kyverno chart values — shared. Policies themselves live in
+# platform/policy/config (separate Application, later sync wave).
+admissionController:
+  replicas: 3
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+backgroundController:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+cleanupController:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 128Mi }
+
+reportsController:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+# Never block kube-system or Argo CD itself; a bad policy must not be able to
+# wedge the reconciler that would fix it.
+config:
+  resourceFilters:
+    - '[*/*,kube-system,*]'
+    - '[*/*,kube-public,*]'
+    - '[*/*,kube-node-lease,*]'
+    - '[*/*,argocd,*]'

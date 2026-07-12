@@ -1,0 +1,4 @@
+serviceAccount:
+  annotations:
+    # GSA from terraform/envs/prod (module wi_external_secrets output).
+    iam.gke.io/gcp-service-account: external-secrets@my-project-prod.iam.gserviceaccount.com # <PLACEHOLDER: prod GCP project>

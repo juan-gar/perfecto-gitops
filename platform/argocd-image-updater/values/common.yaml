@@ -1,0 +1,21 @@
+# argocd-image-updater values. Installed in DEV ONLY (see the per-env element
+# list in environments/dev/platform.yaml): dev tracks new semver tags
+# automatically with git write-back; staging/prod move via promotion PRs.
+config:
+  registries:
+    - name: dockerhub
+      api_url: https://registry-1.docker.io
+      prefix: docker.io
+      defaultns: library
+      # For private repos / higher rate limits, point credentials at a
+      # dockerhub token synced by ESO:
+      # credentials: pullsecret:argocd/dockerhub-creds
+
+  # Write-back commits go to main; kustomization edits only (image tag pins),
+  # so the change is auditable like any other commit.
+  gitCommitUser: argocd-image-updater
+  gitCommitMail: platform-team@example.com # <PLACEHOLDER: bot email>
+
+resources:
+  requests: { cpu: 25m, memory: 64Mi }
+  limits: { memory: 128Mi }

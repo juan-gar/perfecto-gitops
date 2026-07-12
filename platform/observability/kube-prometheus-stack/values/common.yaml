@@ -1,0 +1,33 @@
+# kube-prometheus-stack values — shared. This chart's CRDs are huge; the
+# Application syncs with ServerSideApply=true (set in the ApplicationSet
+# template) or the annotation size limit breaks client-side apply.
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    # Pick up ServiceMonitors/PodMonitors from every namespace, not only the
+    # release namespace — tenants ship their own monitors.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 250m, memory: 1Gi }
+      limits: { memory: 2Gi }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: standard-rwo
+          resources:
+            requests:
+              storage: 50Gi
+
+grafana:
+  # Admin password comes from GCP Secret Manager via ESO, never values.
+  admin:
+    existingSecret: grafana-admin # created by an ExternalSecret; see docs
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: ALL
+
+alertmanager:
+  enabled: true

@@ -1,0 +1,15 @@
+prometheus:
+  prometheusSpec:
+    retention: 30d
+    replicas: 2
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: standard-rwo
+          resources:
+            requests:
+              storage: 200Gi
+
+alertmanager:
+  alertmanagerSpec:
+    replicas: 3

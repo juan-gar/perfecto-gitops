@@ -1,0 +1,53 @@
+# Platform CONFIG for the STAGING cluster: CRs that configure the operators the
+# charts above install (ClusterSecretStore, ClusterIssuer, Kyverno policies,
+# Argo CD's own ExternalSecrets). Split from the charts so a values change
+# never races a CR change, and so these can use SkipDryRunOnMissingResource
+# to ride out the CRD-not-yet-registered window during bootstrap.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-config
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - name: argocd
+          - name: cert-manager
+          - name: external-secrets
+          - name: policy
+  template:
+    metadata:
+      name: "{{.name}}-config"
+      annotations:
+        argocd.argoproj.io/sync-wave: "1"
+      labels:
+        app.kubernetes.io/part-of: platform
+        perfecto.io/environment: staging
+        perfecto.io/tenant: platform
+    spec:
+      project: platform
+      source:
+        repoURL: https://github.com/juan-gar/perfecto-gitops.git
+        targetRevision: main
+        path: platform/{{.name}}/config/overlays/staging
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: argocd # cluster-scoped CRs ignore this; ES objects carry their own ns
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - ServerSideApply=true
+          # During bootstrap the CRDs for these CRs may not be registered yet;
+          # skip the dry-run failure and let retry converge.
+          - SkipDryRunOnMissingResource=true
+        retry:
+          limit: 10
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m

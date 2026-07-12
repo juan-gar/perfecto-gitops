@@ -1,0 +1,21 @@
+# One issuer name ("letsencrypt") everywhere; the ACME *server* differs per
+# env overlay (staging endpoint in dev to dodge LE rate limits, prod endpoint
+# in staging/prod). Ingress annotations stay identical across envs.
+#
+# HTTP01 keeps the setup free of extra IAM. If wildcard certs are needed,
+# switch to DNS01/CloudDNS and add a workload-identity module for cert-manager
+# in terraform/ (same pattern as external-dns).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt
+spec:
+  acme:
+    server: OVERRIDDEN-PER-ENV
+    email: platform-team@example.com # <PLACEHOLDER: ACME contact email>
+    privateKeySecretRef:
+      name: letsencrypt-account-key
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: nginx

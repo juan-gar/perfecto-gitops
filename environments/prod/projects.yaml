@@ -1,0 +1,32 @@
+# AppProject for platform components. Tenant projects live under tenants/
+# and are included from this env's kustomization.
+#
+# Wave -10 + the Application health check in argocd values = projects are
+# created (and healthy) before any Application that references them.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  description: Cluster-scoped platform components (managed by the platform team only)
+  # Every chart repo used below must be allow-listed here — adding a new
+  # platform component means touching this list, deliberately.
+  sourceRepos:
+    - https://github.com/juan-gar/perfecto-gitops.git
+    - https://argoproj.github.io/argo-helm
+    - https://charts.jetstack.io
+    - https://charts.external-secrets.io
+    - https://kyverno.github.io/kyverno
+    - https://kubernetes.github.io/ingress-nginx
+    - https://kubernetes-sigs.github.io/external-dns
+    - https://prometheus-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"

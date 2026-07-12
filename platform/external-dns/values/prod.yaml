@@ -1,0 +1,9 @@
+domainFilters:
+  - prod.example.com # <PLACEHOLDER: prod domain>
+txtOwnerId: perfecto-prod
+extraArgs:
+  - --google-project=my-project-prod # <PLACEHOLDER: prod GCP project (Cloud DNS)>
+serviceAccount:
+  annotations:
+    # GSA from terraform/envs/prod (module wi_external_dns output).
+    iam.gke.io/gcp-service-account: external-dns@my-project-prod.iam.gserviceaccount.com # <PLACEHOLDER: prod GCP project>

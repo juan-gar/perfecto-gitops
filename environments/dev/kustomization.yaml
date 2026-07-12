@@ -1,0 +1,9 @@
+# Everything the DEV cluster runs, as Argo CD config objects. The root app
+# (bootstrap/root-app/dev.yaml) syncs this directory; each resource here fans
+# out into the actual workloads.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - projects.yaml
+  - platform.yaml
+  - platform-config.yaml

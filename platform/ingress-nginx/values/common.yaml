@@ -1,0 +1,18 @@
+# ingress-nginx chart values — shared across envs.
+controller:
+  service:
+    type: LoadBalancer
+    annotations:
+      # External L4 passthrough; TLS terminates at nginx (cert-manager certs).
+      cloud.google.com/l4-rbs: enabled
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+  # Fail closed if the admission webhook is down rather than admitting
+  # syntactically-broken Ingress objects.
+  admissionWebhooks:
+    failurePolicy: Fail

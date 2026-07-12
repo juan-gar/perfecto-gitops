@@ -1,0 +1,135 @@
+# Platform charts for the DEV cluster: one generated Application per element.
+# Multi-source pattern: chart from its upstream repo, values from this repo
+# (the `ref: values` source). Chart versions are pinned here — Renovate is
+# the intended bump mechanism.
+#
+# Ordering note (the honest version): sync-wave annotations below order
+# resources only within a single sync, and these Applications sync
+# independently. Cross-app ordering (ESO chart before ClusterSecretStore,
+# cert-manager before ClusterIssuers) is handled by retry + the
+# SkipDryRunOnMissingResource option on the config Applications in
+# platform-config.yaml — CRs simply retry until their CRDs exist. The wave
+# annotations remain as documentation of intended order and to gate the
+# app-of-apps path when apps are synced together.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-charts
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          # -- wave -2: operators / CRD owners ------------------------------
+          - name: argocd # self-management: adopts the bootstrap install
+            namespace: argocd
+            repoURL: https://argoproj.github.io/argo-helm
+            chart: argo-cd
+            version: 8.5.4
+            valuesDir: bootstrap/argocd
+            wave: "-2"
+          - name: cert-manager
+            namespace: cert-manager
+            repoURL: https://charts.jetstack.io
+            chart: cert-manager
+            version: v1.18.2
+            valuesDir: platform/cert-manager
+            wave: "-2"
+          - name: external-secrets
+            namespace: external-secrets
+            repoURL: https://charts.external-secrets.io
+            chart: external-secrets
+            version: 0.18.2
+            valuesDir: platform/external-secrets
+            wave: "-2"
+          - name: kyverno
+            namespace: kyverno
+            repoURL: https://kyverno.github.io/kyverno
+            chart: kyverno
+            version: 3.4.4
+            valuesDir: platform/kyverno
+            wave: "-2"
+          # -- wave -1: cluster services ------------------------------------
+          - name: ingress-nginx
+            namespace: ingress-nginx
+            repoURL: https://kubernetes.github.io/ingress-nginx
+            chart: ingress-nginx
+            version: 4.13.3
+            valuesDir: platform/ingress-nginx
+            wave: "-1"
+          - name: external-dns
+            namespace: external-dns
+            repoURL: https://kubernetes-sigs.github.io/external-dns
+            chart: external-dns
+            version: 1.19.0
+            valuesDir: platform/external-dns
+            wave: "-1"
+          - name: kube-prometheus-stack
+            namespace: observability
+            repoURL: https://prometheus-community.github.io/helm-charts
+            chart: kube-prometheus-stack
+            version: 75.15.1
+            valuesDir: platform/observability/kube-prometheus-stack
+            wave: "-1"
+          - name: loki
+            namespace: observability
+            repoURL: https://grafana.github.io/helm-charts
+            chart: loki
+            version: 6.30.1
+            valuesDir: platform/observability/loki
+            wave: "-1"
+          # -- wave 0: dev-only extras --------------------------------------
+          # Image Updater runs ONLY in dev: it is the automation that moves
+          # dev; staging/prod move via promotion PRs.
+          - name: argocd-image-updater
+            namespace: argocd
+            repoURL: https://argoproj.github.io/argo-helm
+            chart: argocd-image-updater
+            version: 0.12.3
+            valuesDir: platform/argocd-image-updater
+            wave: "0"
+  template:
+    metadata:
+      name: "{{.name}}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "{{.wave}}"
+      labels:
+        app.kubernetes.io/part-of: platform
+        perfecto.io/environment: dev
+        perfecto.io/tenant: platform
+    spec:
+      project: platform
+      sources:
+        - repoURL: "{{.repoURL}}"
+          chart: "{{.chart}}"
+          targetRevision: "{{.version}}"
+          helm:
+            releaseName: "{{.name}}"
+            valueFiles:
+              - $values/{{.valuesDir}}/values/common.yaml
+              - $values/{{.valuesDir}}/values/dev.yaml
+            # Not every component needs an env-specific values file.
+            ignoreMissingValueFiles: true
+        - repoURL: https://github.com/juan-gar/perfecto-gitops.git
+          targetRevision: main
+          ref: values
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{.namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          # Required for kube-prometheus-stack's giant CRDs; harmless (and a
+          # better diff) everywhere else.
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m

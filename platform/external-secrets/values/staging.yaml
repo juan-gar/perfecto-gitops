@@ -1,0 +1,4 @@
+serviceAccount:
+  annotations:
+    # GSA from terraform/envs/staging (module wi_external_secrets output).
+    iam.gke.io/gcp-service-account: external-secrets@my-project-staging.iam.gserviceaccount.com # <PLACEHOLDER: staging GCP project>

@@ -1,0 +1,13 @@
+# dev: policies audit instead of enforce, so tenants can iterate fast and see
+# violations in PolicyReports before the same change hits enforcing envs.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+patches:
+  - target:
+      kind: ClusterPolicy
+    patch: |-
+      - op: replace
+        path: /spec/validationFailureAction
+        value: Audit

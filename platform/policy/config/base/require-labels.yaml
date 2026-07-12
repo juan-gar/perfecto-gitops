@@ -1,0 +1,32 @@
+# The standard label set every workload must carry — dashboards, cost
+# allocation and RBAC audits key off these. Kustomize `labels` blocks in
+# apps/*/base and overlays apply them; this policy makes it non-optional.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-standard-labels
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: require-labels
+      match:
+        any:
+          - resources:
+              kinds: [Deployment, StatefulSet, DaemonSet, CronJob]
+              namespaceSelector:
+                matchExpressions:
+                  - key: perfecto.io/tenant
+                    operator: Exists
+      validate:
+        message: >-
+          Required labels: app.kubernetes.io/name, app.kubernetes.io/part-of,
+          perfecto.io/environment, perfecto.io/tenant, perfecto.io/owner.
+        pattern:
+          metadata:
+            labels:
+              app.kubernetes.io/name: "?*"
+              app.kubernetes.io/part-of: "?*"
+              perfecto.io/environment: "?*"
+              perfecto.io/tenant: "?*"
+              perfecto.io/owner: "?*"

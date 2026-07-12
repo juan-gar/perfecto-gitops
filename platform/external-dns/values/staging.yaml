@@ -1,0 +1,9 @@
+domainFilters:
+  - staging.example.com # <PLACEHOLDER: staging domain>
+txtOwnerId: perfecto-staging
+extraArgs:
+  - --google-project=my-project-staging # <PLACEHOLDER: staging GCP project (Cloud DNS)>
+serviceAccount:
+  annotations:
+    # GSA from terraform/envs/staging (module wi_external_dns output).
+    iam.gke.io/gcp-service-account: external-dns@my-project-staging.iam.gserviceaccount.com # <PLACEHOLDER: staging GCP project>
