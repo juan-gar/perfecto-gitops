@@ -1,0 +1,9 @@
+# Argo CD overrides — dev cluster. Single replicas, no HA redis.
+server:
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hostname: argocd.dev.example.com # <PLACEHOLDER: dev domain>
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+    tls: true

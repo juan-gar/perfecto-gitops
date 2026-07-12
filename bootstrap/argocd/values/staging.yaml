@@ -1,0 +1,9 @@
+# Argo CD overrides — staging cluster.
+server:
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hostname: argocd.staging.example.com # <PLACEHOLDER: staging domain>
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+    tls: true

@@ -1,0 +1,28 @@
+# Root app-of-apps for the PROD cluster.
+#
+# The root app itself auto-syncs even in prod: it only manages Argo CD
+# config objects (AppProjects, ApplicationSets), and main is branch-protected
+# — a merged PR IS the approval. Prod gating lives one level down, on the
+# generated leaf Applications (prune off) and in AppProject/RBAC guardrails.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  labels:
+    perfecto.io/environment: prod
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/juan-gar/perfecto-gitops.git
+    targetRevision: main
+    path: environments/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

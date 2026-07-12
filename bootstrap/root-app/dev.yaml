@@ -1,0 +1,30 @@
+# Root app-of-apps for the DEV cluster. Applied once by bootstrap.sh;
+# everything else (projects, ApplicationSets, platform, tenants) reconciles
+# from environments/dev/.
+#
+# Deliberately NO resources-finalizer here: deleting the root app must never
+# cascade-delete every workload on the cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  labels:
+    perfecto.io/environment: dev
+spec:
+  # `default` project: the platform AppProject it creates can't exist yet at
+  # bootstrap time. The default project is otherwise unused.
+  project: default
+  source:
+    repoURL: https://github.com/juan-gar/perfecto-gitops.git
+    targetRevision: main
+    path: environments/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

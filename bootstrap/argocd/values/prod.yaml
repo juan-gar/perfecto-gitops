@@ -1,0 +1,32 @@
+# Argo CD overrides — prod cluster: HA control plane, tenants are read-only
+# in the API (prod changes land via git only, no UI sync button for tenants).
+redis-ha:
+  enabled: true
+
+controller:
+  replicas: 1 # sharded by cluster; single in-cluster target -> 1 shard
+
+server:
+  replicas: 2
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hostname: argocd.prod.example.com # <PLACEHOLDER: prod domain>
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+    tls: true
+
+repoServer:
+  replicas: 2
+
+applicationSet:
+  replicas: 2
+
+configs:
+  rbac:
+    # Override common.yaml: no tenant-initiated syncs in prod.
+    policy.csv: |
+      g, platform-team@example.com, role:admin
+      p, role:tenant-team-alpha, applications, get, team-alpha/*, allow
+      p, role:tenant-team-alpha, logs,         get, team-alpha/*, allow
+      g, team-alpha@example.com, role:tenant-team-alpha

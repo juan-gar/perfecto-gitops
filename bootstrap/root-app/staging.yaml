@@ -1,0 +1,23 @@
+# Root app-of-apps for the STAGING cluster. See dev.yaml for rationale notes.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  labels:
+    perfecto.io/environment: staging
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/juan-gar/perfecto-gitops.git
+    targetRevision: main
+    path: environments/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

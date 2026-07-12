@@ -1,0 +1,84 @@
+# Argo CD Helm values shared by all environments.
+# Single source of truth: consumed by bootstrap/bootstrap.sh at day-0 AND by
+# the `argocd` Application in environments/<env>/platform.yaml afterwards
+# (self-management). Env-specific overrides live in <env>.yaml next to this.
+crds:
+  install: true
+  keep: true # never let a chart upgrade cascade-delete every Application
+
+configs:
+  cm:
+    admin.enabled: "true" # flip to "false" once SSO below is wired up
+    timeout.reconciliation: "180s"
+    # SSO placeholder — fill in and uncomment; client secret comes from GCP
+    # Secret Manager via the ExternalSecret in platform/argocd/config.
+    # oidc.config: |
+    #   name: Google
+    #   issuer: https://accounts.google.com
+    #   clientID: <DEX_OIDC_CLIENT_ID>
+    #   clientSecret: $argocd-oidc:clientSecret
+    #
+    # Health check for Application resources. Without this, sync waves inside
+    # the root app-of-apps do NOT gate on child-app health and ordering
+    # (projects -> ApplicationSets) is best-effort only.
+    resource.customizations.health.argoproj.io_Application: |
+      hs = {}
+      hs.status = "Progressing"
+      hs.message = ""
+      if obj.status ~= nil then
+        if obj.status.health ~= nil then
+          hs.status = obj.status.health.status
+          if obj.status.health.message ~= nil then
+            hs.message = obj.status.health.message
+          end
+        end
+      end
+      return hs
+
+  params:
+    # TLS terminates at ingress-nginx; Argo CD server speaks plain HTTP inside.
+    server.insecure: true
+    # Server-side diffs avoid false drift from mutating admission webhooks.
+    controller.diff.server.side: true
+
+  # Argo CD API RBAC (maps to SSO groups once OIDC is on). Tenant roles are
+  # scoped by AppProject: `<project>/*` patterns.
+  rbac:
+    policy.default: role:readonly
+    policy.csv: |
+      g, platform-team@example.com, role:admin
+      p, role:tenant-team-alpha, applications, get,      team-alpha/*, allow
+      p, role:tenant-team-alpha, applications, sync,     team-alpha/*, allow
+      p, role:tenant-team-alpha, applications, action/*, team-alpha/*, allow
+      p, role:tenant-team-alpha, logs,         get,      team-alpha/*, allow
+      g, team-alpha@example.com, role:tenant-team-alpha
+
+controller:
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 1Gi }
+
+repoServer:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+server:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+applicationSet:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+dex:
+  enabled: false # using argocd-server's native OIDC against Google; no Dex hop
+
+notifications:
+  enabled: true
+  # Bot token arrives via ExternalSecret (platform/argocd/config), never git.
+  secret:
+    create: false
+    name: argocd-notifications-secret
