@@ -1,0 +1,17 @@
+extends: default
+
+ignore:
+  - rendered/
+
+rules:
+  line-length:
+    max: 140
+    allow-non-breakable-inline-mappings: true
+  document-start: disable
+  comments:
+    min-spaces-from-content: 1
+  # Helm values files legitimately use truthy-looking keys ("on:" in workflows).
+  truthy:
+    check-keys: false
+  braces:
+    max-spaces-inside: 1
