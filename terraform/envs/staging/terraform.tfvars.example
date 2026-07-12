@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is gitignored.
+project_id             = "my-project-staging" # <PLACEHOLDER: staging GCP project>
+region                 = "europe-west1"
+network                = "projects/my-project-staging/global/networks/main"
+subnetwork             = "projects/my-project-staging/regions/europe-west1/subnetworks/gke-staging"
+pods_range_name        = "gke-staging-pods"
+services_range_name    = "gke-staging-services"
+master_ipv4_cidr_block = "172.16.0.0/28"
+
+authorized_networks = [
+  { cidr_block = "203.0.113.0/24", display_name = "office-vpn" },
+]
