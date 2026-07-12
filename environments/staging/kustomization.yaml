@@ -7,3 +7,6 @@ resources:
   - projects.yaml
   - platform.yaml
   - platform-config.yaml
+  # tenants: shared AppProject + this env's app fan-out
+  - ../../tenants/team-alpha
+  - tenants/team-alpha.yaml

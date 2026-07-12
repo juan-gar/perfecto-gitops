@@ -1,0 +1,53 @@
+# team-alpha's apps on the DEV cluster. One element per app; the template
+# keeps every tenant app on the same conventions (project, namespace, sync).
+#
+# The Image Updater annotations live HERE (not on the appset itself) because
+# they must land on the generated Application. Dev only — staging/prod get
+# their tags via promotion PRs.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: tenant-team-alpha
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - app: demo-api
+  template:
+    metadata:
+      name: "team-alpha-{{.app}}"
+      labels:
+        app.kubernetes.io/part-of: team-alpha
+        perfecto.io/environment: dev
+        perfecto.io/tenant: team-alpha
+      annotations:
+        argocd-image-updater.argoproj.io/image-list: "main=docker.io/PLACEHOLDER-org/{{.app}}" # <PLACEHOLDER: Dockerhub org>
+        argocd-image-updater.argoproj.io/main.update-strategy: semver
+        argocd-image-updater.argoproj.io/write-back-method: git
+        argocd-image-updater.argoproj.io/write-back-target: "kustomization:apps/{{.app}}/overlays/dev"
+        argocd-image-updater.argoproj.io/git-branch: main
+    spec:
+      project: team-alpha
+      source:
+        repoURL: https://github.com/juan-gar/perfecto-gitops.git
+        targetRevision: main
+        path: apps/{{.app}}/overlays/dev
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: team-alpha
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m

@@ -1,0 +1,29 @@
+# AppProject = the tenant's security boundary. team-alpha can only deploy
+# from this repo, only into the team-alpha namespace of the local cluster,
+# and can't create cluster-scoped resources (Namespace excepted, needed for
+# CreateNamespace=true).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: team-alpha
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10" # exists before the apps referencing it
+spec:
+  description: team-alpha workloads # <PLACEHOLDER: team contact / slack channel>
+  sourceRepos:
+    - https://github.com/juan-gar/perfecto-gitops.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: team-alpha
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  # Quotas/limits are platform-owned guardrails; tenants can't loosen them.
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+    - group: ""
+      kind: LimitRange
+  orphanedResources:
+    warn: true

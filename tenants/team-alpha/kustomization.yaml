@@ -1,0 +1,7 @@
+# Included by every environments/<env>/kustomization.yaml — the project
+# definition is identical on all clusters; per-env differences live in the
+# tenant ApplicationSets under environments/<env>/tenants/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - project.yaml

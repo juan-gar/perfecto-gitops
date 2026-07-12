@@ -1,0 +1,45 @@
+# team-alpha's apps on the PROD cluster. One element per app; the template
+# keeps every tenant app on the same conventions (project, namespace, sync).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: tenant-team-alpha
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - app: demo-api
+  template:
+    metadata:
+      name: "team-alpha-{{.app}}"
+      labels:
+        app.kubernetes.io/part-of: team-alpha
+        perfecto.io/environment: prod
+        perfecto.io/tenant: team-alpha
+    spec:
+      project: team-alpha
+      source:
+        repoURL: https://github.com/juan-gar/perfecto-gitops.git
+        targetRevision: main
+        path: apps/{{.app}}/overlays/prod
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: team-alpha
+      syncPolicy:
+        automated:
+          # PROD guardrail: no automated pruning of tenant workloads; deletes
+          # require an explicit human sync with --prune after reviewing.
+          prune: false
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m
