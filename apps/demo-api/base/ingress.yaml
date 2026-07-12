@@ -1,0 +1,26 @@
+# Host is patched per overlay. cert-manager issues the cert (issuer name is
+# "letsencrypt" in every env — the ACME server behind it differs, see
+# platform/cert-manager/config), external-dns publishes the record.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: demo-api
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - OVERRIDDEN-PER-ENV
+      secretName: demo-api-tls
+  rules:
+    - host: OVERRIDDEN-PER-ENV
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: demo-api
+                port:
+                  name: http

@@ -1,0 +1,50 @@
+# prod overlay. Tag changes land here ONLY via promotion PR from staging.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - pdb.yaml
+
+labels:
+  - includeSelectors: false
+    pairs:
+      perfecto.io/environment: prod
+
+images:
+  - name: docker.io/PLACEHOLDER-org/demo-api
+    newTag: 1.0.0
+
+replicas:
+  - name: demo-api
+    count: 3
+
+patches:
+  - target:
+      kind: Ingress
+      name: demo-api
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: demo-api.prod.example.com # <PLACEHOLDER: prod domain>
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: demo-api.prod.example.com # <PLACEHOLDER: prod domain>
+  - target:
+      kind: ExternalSecret
+      name: demo-api-secrets
+    patch: |-
+      - op: replace
+        path: /spec/dataFrom/0/extract/key
+        value: prod-team-alpha-demo-api
+  - target:
+      kind: Deployment
+      name: demo-api
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            memory: 512Mi

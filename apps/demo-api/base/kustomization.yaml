@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - external-secret.yaml
+
+# Standard label set (enforced by the require-standard-labels ClusterPolicy).
+# perfecto.io/environment is added per overlay.
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/name: demo-api
+      app.kubernetes.io/part-of: team-alpha
+      perfecto.io/tenant: team-alpha
+      perfecto.io/owner: team-alpha # <PLACEHOLDER: owning team handle>

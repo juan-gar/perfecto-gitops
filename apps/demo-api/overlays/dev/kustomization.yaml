@@ -1,0 +1,35 @@
+# dev overlay. The image tag below is managed by Argo CD Image Updater
+# (git write-back targets this file) — humans normally don't touch it.
+# Promotion = PR copying this tag into staging, then prod.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+
+labels:
+  - includeSelectors: false
+    pairs:
+      perfecto.io/environment: dev
+
+images:
+  - name: docker.io/PLACEHOLDER-org/demo-api
+    newTag: 1.0.0
+
+patches:
+  - target:
+      kind: Ingress
+      name: demo-api
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: demo-api.dev.example.com # <PLACEHOLDER: dev domain>
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: demo-api.dev.example.com # <PLACEHOLDER: dev domain>
+  - target:
+      kind: ExternalSecret
+      name: demo-api-secrets
+    patch: |-
+      - op: replace
+        path: /spec/dataFrom/0/extract/key
+        value: dev-team-alpha-demo-api
